@@ -1,0 +1,26 @@
+# Stands in for ingestion finding a new item: opens a pull request that adds it, for a person to review by merging.
+name: New item found
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open a pull request for the new item
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          n=$(date -u +%Y%m%d%H%M%S)
+          branch="new-item/$n"
+          git switch -c "$branch"
+          printf 'id: %s\nname: Example item %s\nstate: awaiting review\nsource: GitHub topic search\n' "$n" "$n" > "catalogue/example-$n.yml"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add catalogue && git commit -m "Newly found: Example item $n"
+          git push -u origin "$branch"
+          gh pr create --base main --head "$branch" --title "Newly found: Example item $n" \
+            --body "Ingestion found this item. Check the name and description, then merge to approve or close to decline."

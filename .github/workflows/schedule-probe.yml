@@ -1,0 +1,14 @@
+# Measures how late scheduled runs start. Compare each run's start time with the minute it was due.
+# Minute 0 is GitHub's busiest time; minute 23 is a quieter one.
+name: Schedule probe
+on:
+  schedule:
+    - cron: '0 * * * *'
+    - cron: '23 * * * *'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Scheduled for '${{ github.event.schedule }}', started $(date -u +%Y-%m-%dT%H:%M:%SZ)" | tee -a "$GITHUB_STEP_SUMMARY"
